@@ -22,5 +22,4 @@ __pycache__/
 !.vscode/extensions.json
 .idea/
 .cache/
-
-
+firmware/App/.vscode/
