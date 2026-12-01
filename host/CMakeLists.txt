@@ -29,9 +29,10 @@ add_library(rip_core STATIC
     ${APP}/services/telemetry.c
     ${APP}/services/cmd.c
     ${APP}/control/rip_controller.c
+    ${APP}/app/app_params.c
 )
 target_include_directories(rip_core PUBLIC
-    ${APP}/config ${APP}/bsp ${APP}/drivers ${APP}/control ${APP}/services)
+    ${APP}/config ${APP}/bsp ${APP}/drivers ${APP}/control ${APP}/services ${APP}/app)
 target_compile_options(rip_core PRIVATE ${RIP_WARNINGS})
 target_link_libraries(rip_core PUBLIC m)
 
@@ -53,3 +54,10 @@ endforeach()
 target_link_libraries(test_motor_current PRIVATE bsp_fake)
 target_link_libraries(test_telemetry PRIVATE bsp_fake)
 target_link_libraries(test_cmd PRIVATE bsp_fake)
+
+#controller replay tool (offline, not a test)
+add_executable(rip_ctrl_replay sil/ctrl_replay.c)
+target_compile_options(rip_ctrl_replay PRIVATE -Wall -Wextra -Werror)
+target_link_libraries(rip_ctrl_replay PRIVATE rip_core)
+target_sources(rip_ctrl_replay PRIVATE tests/bsp_fake.c)
+target_include_directories(rip_ctrl_replay PRIVATE tests)
