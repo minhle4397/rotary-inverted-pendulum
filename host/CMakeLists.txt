@@ -28,6 +28,7 @@ add_library(rip_core STATIC
     ${APP}/services/safety.c
     ${APP}/services/telemetry.c
     ${APP}/services/cmd.c
+    ${APP}/control/rip_controller.c
 )
 target_include_directories(rip_core PUBLIC
     ${APP}/config ${APP}/bsp ${APP}/drivers ${APP}/control ${APP}/services)
@@ -41,7 +42,7 @@ target_compile_options(bsp_fake PRIVATE ${RIP_WARNINGS})
 
 #unit tests
 enable_testing()
-foreach(t test_encoder test_crc16 test_ringbuf test_button test_ctrl_filter test_strfmt test_safety test_motor_current test_telemetry test_cmd)
+foreach(t test_encoder test_crc16 test_ringbuf test_button test_ctrl_filter test_strfmt test_safety test_motor_current test_telemetry test_cmd test_controller)
     add_executable(${t} tests/${t}.c)
     target_include_directories(${t} PRIVATE tests)
     target_link_libraries(${t} PRIVATE rip_core)
