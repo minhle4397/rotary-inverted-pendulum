@@ -89,6 +89,9 @@ void rip_ctrl_set_params(rip_ctrl_t *c, const rip_ctrl_params_t *p);
 void rip_ctrl_update_state(rip_ctrl_t *c, float theta, float alpha_unwrapped);
 // Return to swing-up mode (call when the motor is (re)started)
 void rip_ctrl_reset_mode(rip_ctrl_t *c);
+// Restart the velocity filters (call after an angle jump, e.g. encoder re-zero);
+// the next rip_ctrl_update_state() primes them and reports zero rates.
+void rip_ctrl_reset_estimator(rip_ctrl_t *c);
 // Compute one control step from the current state estimate
 rip_ctrl_out_t     rip_ctrl_compute(rip_ctrl_t *c);
 const rip_state_t *rip_ctrl_state(const rip_ctrl_t *c);

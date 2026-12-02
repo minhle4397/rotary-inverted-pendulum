@@ -2,7 +2,8 @@
 
   * plant  : (3.43), (3.44) + motor (3.46), RK4 with 0.2 ms step
   * control: Ts = 1 ms, zero-order hold
-  * sensing: encoder quantisation 8192 counts/rev, velocity 
+  * sensing: encoder quantisation 8192 counts/rev, velocity from the filtered
+             backward difference (3.53), same as the firmware
 """
 from __future__ import annotations
 

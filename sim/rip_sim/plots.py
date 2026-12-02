@@ -53,8 +53,9 @@ def plot_run(log: dict, cp, title: str, path: str, overlay: dict | None = None,
     _shade_modes(a, t, mode)
     a.plot(t, deg(log["theta"]), color=C1, lw=1.4, label=main_label or "θ")
     ov(a, "theta", deg)
-    for y, s in ((35, ":"), (-35, ":"), (45, "-"), (-45, "-")):
-        a.axhline(y, color="#b91c1c" if abs(y) == 45 else C3, ls=s, lw=0.9)
+    lim, trip = math.degrees(cp.theta_lim), math.degrees(cp.theta_trip)
+    for y, s in ((lim, ":"), (-lim, ":"), (trip, "-"), (-trip, "-")):
+        a.axhline(y, color="#b91c1c" if abs(y) == trip else C3, ls=s, lw=0.9)
     a.set_ylabel("θ [deg]")
     a.set_ylim(-50, 50)
 

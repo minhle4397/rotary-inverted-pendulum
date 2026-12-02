@@ -15,3 +15,13 @@ jobs:
         run: cmake --build build/host
       - name: Test
         run: ctest --test-dir build/host --output-on-failure
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python dependencies
+        run: pip install -r sim/requirements.txt
+      - name: Design check and generated headers up to date
+        run: python sim/01_verify_design.py --check-headers
+      - name: SIL (firmware vs Python design)
+        run: python sim/04_sil_compare.py --no-build

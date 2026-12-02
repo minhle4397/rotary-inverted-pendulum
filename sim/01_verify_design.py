@@ -27,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from rip_sim import codegen  # noqa: E402
 from rip_sim.model import controllability_rank, linear_model, lqr, numeric_jacobian  # noqa: E402
-from rip_sim.params import CTRL, DEFAULT_PRESET, PLANT, PRESETS  # noqa: E402
+from rip_sim.params import DEFAULT_PRESET, PLANT, PRESETS  # noqa: E402
 from rip_sim.plots import plot_linear_step, plot_poles  # noqa: E402
 
 # Values printed in the thesis (Chapter 3, v15)
@@ -79,7 +79,8 @@ def main() -> int:
 
     p_ol = np.linalg.eigvals(A)
     rank = controllability_rank(A, B)
-    K, S, p_cl = lqr(A, B, np.array(CTRL.Q), CTRL.R)
+    cp = PRESETS[args.preset]  # the gain written into the header must match the preset
+    K, S, p_cl = lqr(A, B, np.array(cp.Q), cp.R)
     K = K.ravel()
     print("controllability rank =", rank)
     print("K =", K)
@@ -114,12 +115,12 @@ def main() -> int:
 
     # Extra engineering checks (not in the thesis)
     # Discrete-time sanity check: ZOH discretisation, closed-loop spectral radius < 1
-    Ts = CTRL.Ts
+    Ts = cp.Ts
     M = sla.expm(np.block([[A, B], [np.zeros((1, 5))]]) * Ts)
     Ad, Bd = M[:4, :4], M[:4, 4:]
     rho = max(abs(np.linalg.eigvals(Ad - Bd @ K.reshape(1, 4))))
     print(f"\nDiscrete closed loop (Ts = {Ts*1e3:.0f} ms) spectral radius = {rho:.5f}  (< 1 -> stable)")
-    # Gain margin of the LQR loop when an extra 1-sample delay is present
+    # LQR output at the catch angle (compare with vmax: saturates if larger)
     v5 = -K @ np.array([0, math.radians(20), 0, 0])
     print(f"LQR voltage for alpha = 20 deg (catch angle), other states 0: {v5:.2f} V")
 

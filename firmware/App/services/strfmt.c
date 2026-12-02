@@ -69,12 +69,17 @@ void sb_f32(sbuf_t *sb, float v, unsigned decimals, unsigned width)
     for (unsigned i = 0u; i < decimals; i++) {
         scale *= 10u;
     }
-    const bool neg = v < 0.0f;
-    const float a  = neg ? -v : v;
-    /* round to the requested number of decimals */
-    const uint32_t total  = (uint32_t)((a * (float)scale) + 0.5f);
-    const uint32_t ipart  = total / scale;
-    uint32_t       fpart  = total % scale;
+    const bool  neg = v < 0.0f;
+    const float a   = neg ? -v : v;
+    /* Split before scaling: a * scale would overflow uint32_t for |v| > ~4.3e9 / scale
+       and lose float precision; the fraction is exact and fpart < scale <= 1e6. */
+    uint32_t ipart = (uint32_t)a;
+    uint32_t fpart = (uint32_t)(((a - (float)ipart) * (float)scale) + 0.5f);
+    if (fpart >= scale) { /* rounding carried into the integer part */
+        fpart -= scale;
+        ipart++;
+    }
+    const bool nonzero = (ipart != 0u) || (fpart != 0u);
 
     char     itmp[12];
     unsigned in  = utoa_rev(ipart, itmp);
@@ -82,7 +87,7 @@ void sb_f32(sbuf_t *sb, float v, unsigned decimals, unsigned width)
     for (unsigned w = len; w < width; w++) {
         sb_char(sb, ' ');
     }
-    if (neg && (total != 0u)) {
+    if (neg && nonzero) {
         sb_char(sb, '-');
     } else if (neg) {
         sb_char(sb, ' ');
@@ -115,7 +120,7 @@ void sb_hex(sbuf_t *sb, uint32_t v, unsigned digits)
 
 void sb_pad(sbuf_t *sb, size_t n)
 {
-    while (sb->len < n) {
+    while ((sb->len < n) && ((sb->len + 1u) < sb->cap)) { /* stop when full */
         sb_char(sb, ' ');
     }
 }

@@ -48,7 +48,7 @@ target_compile_options(bsp_fake PRIVATE ${RIP_WARNINGS})
 
 #unit tests
 enable_testing()
-foreach(t test_encoder test_crc16 test_ringbuf test_button test_ctrl_filter test_strfmt test_safety test_motor_current test_telemetry test_cmd test_controller test_fsm test_params_cmd)
+foreach(t test_encoder test_crc16 test_ringbuf test_button test_ctrl_filter test_strfmt test_safety test_motor_current test_telemetry test_cmd test_controller test_fsm test_params_cmd test_app)
     add_executable(${t} tests/${t}.c)
     target_include_directories(${t} PRIVATE tests)
     target_link_libraries(${t} PRIVATE rip_core)
@@ -60,6 +60,7 @@ target_link_libraries(test_motor_current PRIVATE bsp_fake)
 target_link_libraries(test_telemetry PRIVATE bsp_fake)
 target_link_libraries(test_cmd PRIVATE bsp_fake)
 target_link_libraries(test_params_cmd PRIVATE bsp_fake)
+target_link_libraries(test_app PRIVATE bsp_fake)
 
 #controller replay tool (offline, not a test)
 add_executable(rip_ctrl_replay sil/ctrl_replay.c)

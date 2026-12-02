@@ -28,20 +28,20 @@ void bsp_init(void)
 }
 void bsp_tick_start(bsp_tick_cb_t cb)
 {
-    (void)cb;
+    g_fake.tick_cb = cb;
 }
 uint16_t bsp_enc_arm_raw(void)
 {
-    return 0;
+    return g_fake.enc_arm_raw;
 }
 uint16_t bsp_enc_pend_raw(void)
 {
-    return 0;
+    return g_fake.enc_pend_raw;
 }
 void bsp_current_raw(uint16_t *a, uint16_t *b)
 {
-    *a = 0;
-    *b = 0;
+    *a = g_fake.is_a_raw;
+    *b = g_fake.is_b_raw;
 }
 uint16_t bsp_pwm_period(void)
 {
@@ -62,7 +62,7 @@ void bsp_bridge_enable(bool en)
 }
 bool bsp_bridge_inhibit_sense(void)
 {
-    return g_fake.bridge_en;
+    return g_fake.bridge_en && !g_fake.estop_open;
 }
 bool bsp_btn_start_raw(void)
 {
