@@ -25,6 +25,7 @@ add_library(rip_core STATIC
     ${APP}/services/strfmt.c
     ${APP}/drivers/motor.c
     ${APP}/drivers/current_sense.c
+    ${APP}/drivers/lcd1602.c
     ${APP}/services/safety.c
     ${APP}/services/telemetry.c
     ${APP}/services/cmd.c
