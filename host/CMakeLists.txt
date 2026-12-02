@@ -34,6 +34,7 @@ add_library(rip_core STATIC
     ${APP}/app/app_fsm.c
     ${APP}/app/app_hmi.c
     ${APP}/app/app_cmd.c
+    ${APP}/app/app.c
 )
 target_include_directories(rip_core PUBLIC
     ${APP}/config ${APP}/bsp ${APP}/drivers ${APP}/control ${APP}/services ${APP}/app)
