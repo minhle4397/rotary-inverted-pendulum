@@ -25,3 +25,5 @@ jobs:
         run: python sim/01_verify_design.py --check-headers
       - name: SIL (firmware vs Python design)
         run: python sim/04_sil_compare.py --no-build
+      - name: Cortex-M3 compile check
+        run: sudo apt-get install -y gcc-arm-none-eabi && bash tools/fw_compile_check.sh
