@@ -16,7 +16,7 @@ MODE_BALANCE = 1
 
 
 def wrap_pi(a: float) -> float:
-    """Wrap angle to (-pi, pi]."""
+    """Wrap angle to [-pi, pi) (same as ctrl_wrap_pi in the firmware)."""
     a = math.fmod(a + math.pi, 2.0 * math.pi)
     if a < 0.0:
         a += 2.0 * math.pi

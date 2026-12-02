@@ -3,8 +3,8 @@
  * @brief   Local HMI: START/STOP buttons, status LED, 16x2 LCD.
  *
  *   LED  IDLE: 1 Hz blink | ARM/RUN: on | FAULT: 5 Hz blink
- *   LCD  row 0: state, mode, alpha     e.g. "RUN BAL a  +0.1"
- *        row 1: theta, voltage         e.g. "t +12.3 V +7.60"
+ *   LCD  row 0: state, mode, alpha     e.g. "RUN BAL a    0.1"
+ *        row 1: theta, voltage         e.g. "t  12.3 V  7.60 "
  *        FAULT: "FAULT 0x02" / "ARM LIMIT  STOP"
  */
 #ifndef APP_HMI_H

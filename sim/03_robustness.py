@@ -4,7 +4,7 @@ Real hardware always differs, so this script checks the margin
 to the 45 deg arm trip when the true plant differs from the model the
 controller uses.
 
-  Part A - single effects (delay, Coulomb friction, kv -20 %, Jr +30 %, ...)
+  Part A - single effects (delay, Coulomb friction, kv -10 %, Jr +10 %, Jp0 +5 %, pivot friction)
   Part B - Monte-Carlo: all six plant parameters randomly +-tol at once
            (Jr, Jp0, mp, lp, kv, be), controller keeps the nominal model.
 
