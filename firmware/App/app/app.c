@@ -4,6 +4,8 @@
  */
 #include "app.h"
 
+#include <string.h>
+
 #include "app_cmd.h"
 #include "app_hmi.h"
 #include "app_params.h"
@@ -28,7 +30,8 @@ static rip_ctrl_t      s_ctrl;
 static safety_t        s_safety;
 static app_fsm_t       s_fsm;
 
-/* background -> ISR requests (single writer each) */
+/* background -> ISR requests: set by the background, read and cleared by the ISR
+   (the background cannot run in the middle of the ISR, so no update is lost) */
 static volatile bool     s_req_start;
 static volatile bool     s_req_stop;
 static volatile bool     s_req_zero;
@@ -58,6 +61,7 @@ static void app_control_tick(void)
         if (s_fsm.state == APP_ST_IDLE) {
             encoder_rezero(&s_enc_arm, 0.0f);
             encoder_rezero(&s_enc_pend, CTRL_PI);
+            rip_ctrl_reset_estimator(&s_ctrl); /* no velocity spike from the angle jump */
         }
     }
 
@@ -71,6 +75,13 @@ static void app_control_tick(void)
     uint16_t raw_a;
     uint16_t raw_b;
     bsp_current_raw(&raw_a, &raw_b);
+#if BOARD_IS_SWAP
+    {
+        const uint16_t tmp = raw_a; /* IS1 belongs to half-bridge B on this board */
+        raw_a              = raw_b;
+        raw_b              = tmp;
+    }
+#endif
     const current_meas_t cm = current_sense_update(&s_cs, raw_a, raw_b, &s_motor);
 
     /* 2. safety ------------------------------------------------------------- */
@@ -109,6 +120,12 @@ static void app_control_tick(void)
     if (!fo.control_active) {
         s_ol_left = 0u;
     }
+    if (s_fsm.state != APP_ST_ARMING) {
+        /* An open-loop request lives only through ARMING: consumed above when entering
+           RUN, or dropped when START was refused, STOP was pressed or a fault occurred,
+           so that the next normal START is not turned into an open-loop run. */
+        s_ol_ms_req = 0u;
+    }
     s_motor_settled = fo.motor_settled;
 
     /* 4. control + actuation ------------------------------------------------ */
@@ -131,10 +148,7 @@ static void app_control_tick(void)
     motor_enable(&s_motor, fo.bridge_enable);
     motor_set_voltage(&s_motor, fo.control_active ? co.voltage : 0.0f);
 
-    /* 5. execution time + telemetry ----------------------------------------- */
-    const uint32_t cyc = bsp_cycles_per_us();
-    s_last_exec_us     = (cyc > 0u) ? ((bsp_cycles() - t0) / cyc) : 0u;
-
+    /* 5. telemetry + status (exec_us = previous tick, measured over the whole tick) */
     const tlm_sample_t smp = {
         .tick      = s_tick,
         .theta     = x->theta,
@@ -167,11 +181,29 @@ static void app_control_tick(void)
     if (s_status.exec_us > s_status.exec_us_max) {
         s_status.exec_us_max = s_status.exec_us;
     }
+
+    /* 6. execution time of this whole tick, checked by safety in the next one */
+    const uint32_t cyc = bsp_cycles_per_us();
+    s_last_exec_us     = (cyc > 0u) ? ((bsp_cycles() - t0) / cyc) : 0u;
 }
 
 /* ------------------------------------------------------------------ public */
 void app_init(void)
 {
+    /* module state: explicit, so app_init() fully restarts the application */
+    s_req_start     = false;
+    s_req_stop      = false;
+    s_req_zero      = false;
+    s_ol_volts      = 0.0f;
+    s_ol_ms_req     = 0u;
+    s_ol_left       = 0u;
+    s_ol_done       = false;
+    s_tick          = 0u;
+    s_wdg_tick      = 0u;
+    s_motor_settled = false;
+    s_last_exec_us  = 0u;
+    memset(&s_status, 0, sizeof s_status);
+
     bsp_init();
     telemetry_init();
     app_params_init();
@@ -238,13 +270,16 @@ bool app_request_zero(void)
 
 bool app_request_openloop(float volts, uint16_t ms)
 {
-    if ((s_fsm.state != APP_ST_IDLE) || (fabsf(volts) > APP_OPENLOOP_VMAX) || (ms == 0u) ||
+    if ((s_fsm.state != APP_ST_IDLE) || !(fabsf(volts) <= APP_OPENLOOP_VMAX) || (ms == 0u) ||
         (ms > APP_OPENLOOP_MAX_MS)) {
         return false;
     }
-    s_ol_volts  = volts;
-    s_ol_ms_req = ms;
-    s_req_start = true;
+    /* all three together: the ISR must never see the start without the duration */
+    const uint32_t key = bsp_irq_lock();
+    s_ol_volts         = volts;
+    s_ol_ms_req        = ms;
+    s_req_start        = true;
+    bsp_irq_unlock(key);
     return true;
 }
 

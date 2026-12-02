@@ -101,6 +101,12 @@ void rip_ctrl_reset_mode(rip_ctrl_t *c)
     c->mode = RIP_MODE_SWINGUP;
 }
 
+void rip_ctrl_reset_estimator(rip_ctrl_t *c)
+{
+    ctrl_diff_init(&c->d_theta, c->p.fc_hz, c->p.ts);
+    ctrl_diff_init(&c->d_alpha, c->p.fc_hz, c->p.ts);
+}
+
 rip_ctrl_out_t rip_ctrl_compute(rip_ctrl_t *c)
 {
     const rip_ctrl_params_t *p     = &c->p;
