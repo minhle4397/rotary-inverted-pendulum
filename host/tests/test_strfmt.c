@@ -126,6 +126,40 @@ static void test_pad_within_capacity(void)
     UT_CHECK(sb.len == 6u);
 }
 
+static void test_pad_beyond_capacity_terminates(void)
+{
+    char   buf[8];
+    sbuf_t sb;
+    sb_init(&sb, buf, sizeof buf);
+    sb_str(&sb, "ab");
+    sb_pad(&sb, 8u); /* n == cap: used to loop forever */
+    UT_CHECK(sb.len == 7u);
+    sb_pad(&sb, 100u);
+    UT_CHECK(sb.len == 7u);
+    UT_CHECK(strcmp(buf, "ab     ") == 0);
+}
+
+static void test_f32_large_values_no_overflow(void)
+{
+    char   buf[32];
+    sbuf_t sb;
+    sb_init(&sb, buf, sizeof buf);
+    sb_f32(&sb, 99999.0f, 5u, 0u); /* 99999 * 1e5 would overflow uint32_t */
+    UT_CHECK(strcmp(buf, "99999.00000") == 0);
+
+    sb_init(&sb, buf, sizeof buf);
+    sb_f32(&sb, -100000.0f, 5u, 0u);
+    UT_CHECK(strcmp(buf, "-100000.00000") == 0);
+
+    sb_init(&sb, buf, sizeof buf);
+    sb_f32(&sb, 1.5e9f, 3u, 0u); /* integer part beyond 4.3e9 / scale */
+    UT_CHECK(strcmp(buf, "1500000000.000") == 0);
+
+    sb_init(&sb, buf, sizeof buf);
+    sb_f32(&sb, 42949.0f, 5u, 0u); /* no float rounding noise */
+    UT_CHECK(strcmp(buf, "42949.00000") == 0);
+}
+
 static void test_f32_basic(void)
 {
     char buf[CAP];
@@ -304,5 +338,7 @@ int main(void)
     UT_RUN(test_parse_valid);
     UT_RUN(test_parse_invalid_leaves_output);
     UT_RUN(test_format_then_parse_roundtrip);
+    UT_RUN(test_pad_beyond_capacity_terminates);
+    UT_RUN(test_f32_large_values_no_overflow);
     UT_REPORT();
 }
