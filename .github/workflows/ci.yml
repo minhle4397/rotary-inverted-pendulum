@@ -1,29 +1,60 @@
 name: CI
+
 on:
   push:
     branches: [main]
   pull_request:
 
 jobs:
-  host-tests:
-    runs-on: ubuntu-latest
+  design-and-sim:
+    name: Design check + simulation
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Configure
-        run: cmake -S host -B build/host
-      - name: Build
-        run: cmake --build build/host
-      - name: Test
-        run: ctest --test-dir build/host --output-on-failure
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install Python dependencies
-        run: pip install -r sim/requirements.txt
-      - name: Design check and generated headers up to date
+      - run: pip install -r sim/requirements.txt
+      - name: Step 1 - verify linear model / LQR against the thesis, headers up to date
         run: python sim/01_verify_design.py --check-headers
-      - name: SIL (firmware vs Python design)
+      - name: Step 2 - nonlinear swing-up + balance simulation
+        run: python sim/02_simulate_nominal.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: simulation-figures
+          path: sim/out/
+
+  host-tests-sil:
+    name: Unit tests + SIL (firmware on PC)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - run: pip install -r sim/requirements.txt
+      - name: Build (ASan + UBSan, -Werror)
+        run: cmake -S host -B build/host -G Ninja && cmake --build build/host
+      - name: Unit tests
+        run: ctest --test-dir build/host --output-on-failure
+      - name: Step 4 - back-to-back + closed-loop SIL
         run: python sim/04_sil_compare.py --no-build
-      - name: Cortex-M3 compile check
-        run: sudo apt-get install -y gcc-arm-none-eabi && bash tools/fw_compile_check.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sil-results
+          path: sim/out/sil/
+
+  firmware:
+    name: Firmware (Cortex-M3)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi libnewlib-arm-none-eabi cmake ninja-build cppcheck
+      - name: Compile check of firmware/App against the real STM32F1 HAL
+        run: tools/fw_compile_check.sh
+      - name: Full firmware build (once the CubeMX project is committed)
+        if: hashFiles('firmware/CMakePresets.json') != ''
+        run: cd firmware && cmake --preset Release && cmake --build --preset Release
+      - name: Static analysis (cppcheck)
+        run: cppcheck --enable=warning,style,performance,portability --inline-suppr --error-exitcode=1 --std=c11 -q -I firmware/App/config -I firmware/App/control -I firmware/App/drivers -I firmware/App/services -I firmware/App/app -I firmware/App/bsp firmware/App/control firmware/App/drivers firmware/App/services firmware/App/app
