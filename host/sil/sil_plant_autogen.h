@@ -1,6 +1,6 @@
 /*
  * AUTO-GENERATED FILE - DO NOT EDIT BY HAND.
- * Source : sim/rip_sim/params.py   
+ * Source : sim/rip_sim/params.py   (thesis Table 3.15 / Table 3.16)
  * Tool   : python3 sim/01_verify_design.py --write-headers [--preset improved|original]
  */
 
