@@ -67,3 +67,9 @@ target_compile_options(rip_ctrl_replay PRIVATE -Wall -Wextra -Werror)
 target_link_libraries(rip_ctrl_replay PRIVATE rip_core)
 target_sources(rip_ctrl_replay PRIVATE tests/bsp_fake.c)
 target_include_directories(rip_ctrl_replay PRIVATE tests)
+
+#software-in-the-loop: unmodified firmware + simulated BSP + nonlinear plant
+add_executable(rip_sil sil/sil_main.c sil/bsp_sim.c sil/plant.c)
+target_include_directories(rip_sil PRIVATE sil)
+target_compile_options(rip_sil PRIVATE -Wall -Wextra -Werror)
+target_link_libraries(rip_sil PRIVATE rip_core)
