@@ -141,7 +141,7 @@ def main() -> int:
         for p in codegen.write_headers(PLANT, PRESETS[args.preset], K, args.preset):
             print("generated", p.relative_to(codegen.ROOT))
     if args.check_headers and not codegen.headers_up_to_date(PLANT, PRESETS[args.preset], K, args.preset):
-        print("ERROR: generated headers are stale. Run with --write-headers and commit.")
+        print("ERROR: generated files (C headers, Gazebo model) are stale. Run with --write-headers and commit.")
         return 2
     return 0 if r.fail == 0 else 1
 

@@ -1,0 +1,73 @@
+<?xml version="1.0"?>
+<!--
+  Test bench for the rotary inverted pendulum in Gazebo (gz-sim 8, Harmonic).
+
+  The firmware runs unmodified inside the RipFirmwareSystem plugin (firmware-in-the-loop):
+  Gazebo/DART integrates the 3D rigid-body dynamics, the plugin turns joint angles into
+  encoder counts, runs the 1 kHz control tick and applies the motor torque to the arm.
+
+  Start it with gazebo/run.sh (builds the plugin, sets the paths, opens the dashboard).
+-->
+<sdf version="1.9">
+  <world name="rotary_pendulum">
+    <!-- 0.5 ms step, the firmware ticks every 1 ms of sim time (every 2nd step). DART integrates with
+         semi-implicit Euler: catch time vs the RK4 SIL plant (3.513 s, START at 1 s) is
+         3.524 s at 1 ms, 3.519 s at 0.5 ms, 3.515 s at 0.2 ms. Keep max_step_size <= 1 ms. -->
+    <physics name="0p5ms" type="dart">
+      <max_step_size>0.0005</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+      <real_time_update_rate>2000</real_time_update_rate>
+    </physics>
+    <!-- must equal PlantParams.g in sim/rip_sim/params.py (the plugin warns otherwise) -->
+    <gravity>0 0 -9.81</gravity>
+
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+
+    <scene>
+      <ambient>0.5 0.5 0.5 1</ambient>
+      <background>0.85 0.87 0.90 1</background>
+      <grid>false</grid>
+    </scene>
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.9 0.9 0.9 1</diffuse>
+      <specular>0.3 0.3 0.3 1</specular>
+      <direction>-0.4 0.3 -0.9</direction>
+    </light>
+
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <visual name="visual">
+          <geometry><plane><normal>0 0 1</normal><size>4 4</size></plane></geometry>
+          <material>
+            <ambient>0.75 0.75 0.75 1</ambient>
+            <diffuse>0.75 0.75 0.75 1</diffuse>
+            <specular>0.2 0.2 0.2 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <include>
+      <uri>model://rotary_pendulum</uri>
+      <name>rip</name>
+      <pose>0 0 0 0 0 0</pose>
+
+      <!-- the firmware: one instance per process (the firmware keeps its state in globals) -->
+      <plugin filename="RipFirmwareSystem" name="rip::FirmwareSystem">
+        <arm_joint>arm_joint</arm_joint>
+        <pendulum_joint>pendulum_joint</pendulum_joint>
+        <!-- press the START button this many seconds of sim time after boot / reset (< 0: never) -->
+        <start_delay>1.0</start_delay>
+        <!-- period of /rip/state for the dashboard [s] -->
+        <publish_period>0.01</publish_period>
+        <topic_prefix>/rip</topic_prefix>
+      </plugin>
+    </include>
+  </world>
+</sdf>
