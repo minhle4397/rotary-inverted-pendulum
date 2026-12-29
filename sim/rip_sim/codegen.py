@@ -10,6 +10,7 @@ committed files are up to date:  python sim/01_verify_design.py --check-headers
 """
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from .params import ControllerParams, PlantParams
@@ -18,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 FW_HEADER = ROOT / "firmware/App/config/rip_params_autogen.h"
 SIL_HEADER = ROOT / "host/sil/sil_plant_autogen.h"
 GZ_MODEL = ROOT / "gazebo/models/rotary_pendulum/model.sdf"
+GZ_MESHES = ROOT / "gazebo/models/rotary_pendulum/meshes/meshes.json"  # from gazebo/step_to_gazebo.py
 
 _BANNER = """/*
  * AUTO-GENERATED FILE - DO NOT EDIT BY HAND.
@@ -89,7 +91,7 @@ def sil_header(pp: PlantParams) -> str:
     return "\n".join(lines)
 
 
-GZ_ARM_HEIGHT = 0.50  # [m] height of the arm above the ground (visual only, leaves room for the hanging pendulum)
+GZ_ARM_HEIGHT = 0.50  # [m] pivot height without CAD meshes (visual only, room for the hanging pendulum)
 
 
 def _g(v: float) -> str:
@@ -112,14 +114,19 @@ def gazebo_model(pp: PlantParams) -> str:
                    solid-rod value used here adds ~1e-4 relative error to the arm inertia.
     Viscous friction Br/Bp goes to the joint damping. The motor (kv, be) is applied by the
     firmware plugin (gazebo/src/rip_firmware_system.cc), not here.
+
+    Looks: with gazebo/models/rotary_pendulum/meshes/meshes.json (made from the SolidWorks STEP by
+    gazebo/step_to_gazebo.py) the links show the CAD meshes and the pivot height is the CAD one;
+    without it, simple shapes. The meshes never change the dynamics.
     """
+    meshes = json.loads(GZ_MESHES.read_text()) if GZ_MESHES.exists() else None
     lp, mp, Lr, Lp = pp.lp, pp.mp, pp.Lr, pp.Lp
     j_cm = pp.Jp0 - mp * lp * lp
     if j_cm <= 0.0:
         raise ValueError("Jp0 must exceed mp*lp^2 (pendulum inertia about its centre of mass)")
     rod_r = 0.006
     j_ax = 0.5 * mp * rod_r * rod_r
-    z = GZ_ARM_HEIGHT
+    z = meshes["pivot_height"] if meshes else GZ_ARM_HEIGHT
     col_h = z - 0.02 - 0.075  # column from the base plate to the motor
     bar_len = Lr + 0.025      # arm bar from 4 cm behind the shaft to 1.5 cm before the pivot
     bar_x = (Lr - 0.055) / 2.0
@@ -131,20 +138,19 @@ def gazebo_model(pp: PlantParams) -> str:
     grey, alu, black, blue, red = (material(0.25, 0.25, 0.27), material(0.75, 0.76, 0.78),
                                    material(0.08, 0.08, 0.08), material(0.15, 0.35, 0.75),
                                    material(0.90, 0.30, 0.10))
+    looks = (f"  Looks  : CAD meshes from {meshes['source']} (gazebo/step_to_gazebo.py), "
+             f"CAD Lr = {meshes['lr_cad'] * 1e3:.2f} mm\n" if meshes else "  Looks  : simple shapes\n")
     banner = ("<!--\n  AUTO-GENERATED FILE - DO NOT EDIT BY HAND.\n"
-              "  Source : sim/rip_sim/params.py   (thesis Table 3.15)\n"
+              "  Source : sim/rip_sim/params.py   (thesis Table 3.15)\n" + looks +
               "  Tool   : python3 sim/01_verify_design.py, option write-headers\n"
               "  (no double hyphen allowed inside an XML comment)\n-->")
-    return f"""<?xml version="1.0"?>
-{banner}
-<sdf version="1.9">
-  <model name="rotary_pendulum">
-    <self_collide>false</self_collide>
-
-    <!-- fixed stand: base plate, column, motor -->
-    <link name="base">
-      <inertial><mass>2.0</mass><inertia><ixx>0.02</ixx><iyy>0.02</iyy><izz>0.02</izz></inertia></inertial>
-      <visual name="plate">
+    if meshes:
+        def mesh(body):
+            return (f'      <visual name="cad">\n        <geometry><mesh><uri>model://rotary_pendulum/meshes/'
+                    f'{body}.glb</uri></mesh></geometry>\n      </visual>')
+        base_visuals, arm_visuals, pend_visuals = mesh("base"), mesh("arm"), mesh("pendulum")
+    else:
+        base_visuals = f"""      <visual name="plate">
         <pose>0 0 0.01 0 0 0</pose>
         <geometry><box><size>0.30 0.30 0.02</size></box></geometry>
         {grey}
@@ -158,7 +164,41 @@ def gazebo_model(pp: PlantParams) -> str:
         <pose>0 0 {_g(z - 0.045)} 0 0 0</pose>
         <geometry><cylinder><radius>0.0185</radius><length>0.06</length></cylinder></geometry>
         {black}
+      </visual>"""
+        arm_visuals = f"""      <visual name="hub">
+        <geometry><cylinder><radius>0.025</radius><length>0.02</length></cylinder></geometry>
+        {alu}
       </visual>
+      <visual name="bar">
+        <pose>{_g(bar_x)} 0 0 0 0 0</pose>
+        <geometry><box><size>{_g(bar_len)} 0.03 0.01</size></box></geometry>
+        {blue}
+      </visual>
+      <visual name="encoder">
+        <pose>{_g(Lr - 0.02)} 0 0 0 1.5707963 0</pose>
+        <geometry><cylinder><radius>0.019</radius><length>0.03</length></cylinder></geometry>
+        {black}
+      </visual>"""
+        pend_visuals = f"""      <visual name="hub">
+        <pose>0 0 0 0 1.5707963 0</pose>
+        <geometry><cylinder><radius>0.012</radius><length>0.014</length></cylinder></geometry>
+        {alu}
+      </visual>
+      <visual name="rod">
+        <pose>0 0 {_g(-Lp / 2)} 0 0 0</pose>
+        <geometry><cylinder><radius>{_g(rod_r)}</radius><length>{_g(Lp)}</length></cylinder></geometry>
+        {red}
+      </visual>"""
+    return f"""<?xml version="1.0"?>
+{banner}
+<sdf version="1.9">
+  <model name="rotary_pendulum">
+    <self_collide>false</self_collide>
+
+    <!-- fixed stand: base plate, column, motor -->
+    <link name="base">
+      <inertial><mass>2.0</mass><inertia><ixx>0.02</ixx><iyy>0.02</iyy><izz>0.02</izz></inertia></inertial>
+{base_visuals}
     </link>
     <joint name="fixed_to_world" type="fixed">
       <parent>world</parent>
@@ -172,20 +212,7 @@ def gazebo_model(pp: PlantParams) -> str:
         <mass>0.3</mass>
         <inertia><ixx>{_g(pp.Jr)}</ixx><iyy>{_g(pp.Jr)}</iyy><izz>{_g(pp.Jr)}</izz></inertia>
       </inertial>
-      <visual name="hub">
-        <geometry><cylinder><radius>0.025</radius><length>0.02</length></cylinder></geometry>
-        {alu}
-      </visual>
-      <visual name="bar">
-        <pose>{_g(bar_x)} 0 0 0 0 0</pose>
-        <geometry><box><size>{_g(bar_len)} 0.03 0.01</size></box></geometry>
-        {blue}
-      </visual>
-      <visual name="encoder">
-        <pose>{_g(Lr - 0.02)} 0 0 0 1.5707963 0</pose>
-        <geometry><cylinder><radius>0.019</radius><length>0.03</length></cylinder></geometry>
-        {black}
-      </visual>
+{arm_visuals}
     </link>
     <joint name="arm_joint" type="revolute">
       <parent>base</parent>
@@ -205,16 +232,7 @@ def gazebo_model(pp: PlantParams) -> str:
         <mass>{_g(mp)}</mass>
         <inertia><ixx>{_g(j_cm)}</ixx><iyy>{_g(j_cm)}</iyy><izz>{_g(j_ax)}</izz></inertia>
       </inertial>
-      <visual name="hub">
-        <pose>0 0 0 0 1.5707963 0</pose>
-        <geometry><cylinder><radius>0.012</radius><length>0.014</length></cylinder></geometry>
-        {alu}
-      </visual>
-      <visual name="rod">
-        <pose>0 0 {_g(-Lp / 2)} 0 0 0</pose>
-        <geometry><cylinder><radius>{_g(rod_r)}</radius><length>{_g(Lp)}</length></cylinder></geometry>
-        {red}
-      </visual>
+{pend_visuals}
     </link>
     <joint name="pendulum_joint" type="revolute">
       <parent>arm</parent>

@@ -92,6 +92,40 @@ pendulum axis along the arm, pointing outward (joint position = α − π, 0 = h
 
 The remaining difference is DART's semi-implicit Euler integrator; it shrinks with the step.
 
+### Looks from SolidWorks
+
+The links show meshes made from the SolidWorks assembly (`Minhve3D/Minhvelap3D.STEP`, not in git):
+`step_to_gazebo.py` reads the STEP (part names, face colours, placements), sorts the parts into base /
+arm / pendulum (`RULES` at the top of the script), finds the main axis and the pendulum axis from the
+two shafts, converts SolidWorks' y-up frame to Gazebo's z-up frame and writes `meshes/{base,arm,pendulum}.glb`
+(binary glTF with the SolidWorks colours) and `meshes/meshes.json`. `codegen.py` then puts the meshes
+and the CAD pivot height (221 mm above the base plate) into `model.sdf`. Without `meshes.json` the model
+falls back to simple shapes. The bench stands at the edge of a table in the world, because the pendulum
+hangs 116 mm below the base plate.
+
+After a CAD change (export the assembly again as STEP AP214 from SolidWorks):
+
+```bash
+.venv/bin/python -m pip install -r gazebo/requirements-cad.txt     # once: cadquery-ocp
+.venv/bin/python gazebo/step_to_gazebo.py Minhve3D/Minhvelap3D.STEP
+.venv/bin/python sim/01_verify_design.py --write-headers           # model.sdf
+```
+
+The meshes change only the looks. The script also prints the CAD mass properties for comparison.
+The STEP file has no materials, so the densities are assumptions: aluminium rod and weight block,
+steel shafts, screws and bearings, PLA otherwise. With these the CAD agrees with Table 3.15:
+
+| | CAD | `params.py` |
+|---|---|---|
+| Lr | 216.00 mm | 216 mm |
+| mp (rod, weight block, screw) | 0.1243 kg | 0.1234 kg |
+| lp | 155.2 mm | 156 mm |
+| Jp0 about the pivot | 4.079e-3 kg m² | 4.071e-3 kg m² |
+| Jr | 2.2e-3 kg m² | 1.042e-2 kg m² |
+
+`Jr` differs on purpose: the identified value also holds the motor rotor and gearbox seen through the
+1:38 drive (u²·J_rotor), which the CAD does not model.
+
 Same limits as the SIL plant: no Coulomb friction, no motor inductance, nominal 12 V bus, E-stop
 always closed. The rotation directions are those of the model; on the real board they still depend
 on the `[VERIFY]` items in `board_config.h`.
@@ -102,8 +136,9 @@ on the `[VERIFY]` items in `board_config.h`.
 |---|---|
 | `run.sh` | build + launch (Gazebo, dashboard, window layout), `--check` |
 | `src/rip_firmware_system.cc`, `CMakeLists.txt` | the gz-sim system plugin (firmware inside) |
-| `worlds/rotary_pendulum.sdf` | world: physics 0.5 ms, gravity, light, the pendulum + plugin settings |
-| `models/rotary_pendulum/` | generated model (`model.sdf`) and `model.config` |
+| `worlds/rotary_pendulum.sdf` | world: physics 0.5 ms, gravity, light, table, the pendulum + plugin settings |
+| `models/rotary_pendulum/` | generated model (`model.sdf`), `model.config`, CAD meshes (`meshes/`) |
+| `step_to_gazebo.py`, `requirements-cad.txt` | SolidWorks STEP to `meshes/` (needs cadquery-ocp) |
 | `gui.config` | Gazebo GUI: full-window 3D view, play/pause, stats, screenshot button |
 | `rip_dashboard.py` | live dashboard (matplotlib + gz-transport) |
 | `check_vs_sil.py` | Gazebo vs SIL comparison used by `run.sh --check` |

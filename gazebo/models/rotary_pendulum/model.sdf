@@ -2,6 +2,7 @@
 <!--
   AUTO-GENERATED FILE - DO NOT EDIT BY HAND.
   Source : sim/rip_sim/params.py   (thesis Table 3.15)
+  Looks  : CAD meshes from Minhvelap3D.STEP (gazebo/step_to_gazebo.py), CAD Lr = 216.00 mm
   Tool   : python3 sim/01_verify_design.py, option write-headers
   (no double hyphen allowed inside an XML comment)
 -->
@@ -12,20 +13,8 @@
     <!-- fixed stand: base plate, column, motor -->
     <link name="base">
       <inertial><mass>2.0</mass><inertia><ixx>0.02</ixx><iyy>0.02</iyy><izz>0.02</izz></inertia></inertial>
-      <visual name="plate">
-        <pose>0 0 0.01 0 0 0</pose>
-        <geometry><box><size>0.30 0.30 0.02</size></box></geometry>
-        <material><ambient>0.25 0.25 0.27 1</ambient><diffuse>0.25 0.25 0.27 1</diffuse><specular>0.3 0.3 0.3 1</specular></material>
-      </visual>
-      <visual name="column">
-        <pose>0 0 0.2225 0 0 0</pose>
-        <geometry><box><size>0.04 0.04 0.405</size></box></geometry>
-        <material><ambient>0.75 0.76 0.78 1</ambient><diffuse>0.75 0.76 0.78 1</diffuse><specular>0.3 0.3 0.3 1</specular></material>
-      </visual>
-      <visual name="motor">
-        <pose>0 0 0.455 0 0 0</pose>
-        <geometry><cylinder><radius>0.0185</radius><length>0.06</length></cylinder></geometry>
-        <material><ambient>0.08 0.08 0.08 1</ambient><diffuse>0.08 0.08 0.08 1</diffuse><specular>0.3 0.3 0.3 1</specular></material>
+      <visual name="cad">
+        <geometry><mesh><uri>model://rotary_pendulum/meshes/base.glb</uri></mesh></geometry>
       </visual>
     </link>
     <joint name="fixed_to_world" type="fixed">
@@ -35,24 +24,13 @@
 
     <!-- rotating arm, theta -->
     <link name="arm">
-      <pose>0 0 0.5 0 0 0</pose>
+      <pose>0 0 0.221013 0 0 0</pose>
       <inertial>
         <mass>0.3</mass>
         <inertia><ixx>0.01042</ixx><iyy>0.01042</iyy><izz>0.01042</izz></inertia>
       </inertial>
-      <visual name="hub">
-        <geometry><cylinder><radius>0.025</radius><length>0.02</length></cylinder></geometry>
-        <material><ambient>0.75 0.76 0.78 1</ambient><diffuse>0.75 0.76 0.78 1</diffuse><specular>0.3 0.3 0.3 1</specular></material>
-      </visual>
-      <visual name="bar">
-        <pose>0.0805 0 0 0 0 0</pose>
-        <geometry><box><size>0.241 0.03 0.01</size></box></geometry>
-        <material><ambient>0.15 0.35 0.75 1</ambient><diffuse>0.15 0.35 0.75 1</diffuse><specular>0.3 0.3 0.3 1</specular></material>
-      </visual>
-      <visual name="encoder">
-        <pose>0.196 0 0 0 1.5707963 0</pose>
-        <geometry><cylinder><radius>0.019</radius><length>0.03</length></cylinder></geometry>
-        <material><ambient>0.08 0.08 0.08 1</ambient><diffuse>0.08 0.08 0.08 1</diffuse><specular>0.3 0.3 0.3 1</specular></material>
+      <visual name="cad">
+        <geometry><mesh><uri>model://rotary_pendulum/meshes/arm.glb</uri></mesh></geometry>
       </visual>
     </link>
     <joint name="arm_joint" type="revolute">
@@ -73,15 +51,8 @@
         <mass>0.1234</mass>
         <inertia><ixx>0.0010679376</ixx><iyy>0.0010679376</iyy><izz>2.2212e-06</izz></inertia>
       </inertial>
-      <visual name="hub">
-        <pose>0 0 0 0 1.5707963 0</pose>
-        <geometry><cylinder><radius>0.012</radius><length>0.014</length></cylinder></geometry>
-        <material><ambient>0.75 0.76 0.78 1</ambient><diffuse>0.75 0.76 0.78 1</diffuse><specular>0.3 0.3 0.3 1</specular></material>
-      </visual>
-      <visual name="rod">
-        <pose>0 0 -0.1685 0 0 0</pose>
-        <geometry><cylinder><radius>0.006</radius><length>0.337</length></cylinder></geometry>
-        <material><ambient>0.9 0.3 0.1 1</ambient><diffuse>0.9 0.3 0.1 1</diffuse><specular>0.3 0.3 0.3 1</specular></material>
+      <visual name="cad">
+        <geometry><mesh><uri>model://rotary_pendulum/meshes/pendulum.glb</uri></mesh></geometry>
       </visual>
     </link>
     <joint name="pendulum_joint" type="revolute">

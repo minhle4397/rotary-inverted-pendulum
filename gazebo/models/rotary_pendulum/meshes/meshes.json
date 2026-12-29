@@ -1,0 +1,32 @@
+{
+ "source": "Minhvelap3D.STEP",
+ "pivot_height": 0.221013,
+ "lr_cad": 0.216,
+ "visuals": [
+  {
+   "body": "base",
+   "file": "base.glb",
+   "colors": 22,
+   "triangles": 126464
+  },
+  {
+   "body": "arm",
+   "file": "arm.glb",
+   "colors": 15,
+   "triangles": 55055
+  },
+  {
+   "body": "pendulum",
+   "file": "pendulum.glb",
+   "colors": 5,
+   "triangles": 3780
+  }
+ ],
+ "cad_mass_properties": {
+  "assumed_density": "steel 7850, aluminium rod+block 2700, other PLA 1240",
+  "mp": 0.12428,
+  "lp": 0.15523,
+  "Jp0": 0.0040787,
+  "Jr": 0.0022171
+ }
+}

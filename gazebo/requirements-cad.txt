@@ -1,0 +1,2 @@
+# CAD import (gazebo/step_to_gazebo.py) only; not needed for CI or the simulation
+cadquery-ocp
