@@ -24,3 +24,5 @@ __pycache__/
 .cache/
 firmware/App/.vscode/
 GUIDE.md
+# SolidWorks sources and STEP export (large; only the reduced meshes in gazebo/ are committed)
+Minhve3D/

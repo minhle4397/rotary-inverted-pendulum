@@ -1,0 +1,68 @@
+<?xml version="1.0"?>
+<!--
+  AUTO-GENERATED FILE - DO NOT EDIT BY HAND.
+  Source : sim/rip_sim/params.py   (thesis Table 3.15)
+  Looks  : CAD meshes from Minhvelap3D.STEP (gazebo/step_to_gazebo.py), CAD Lr = 216.00 mm
+  Tool   : python3 sim/01_verify_design.py, option write-headers
+  (no double hyphen allowed inside an XML comment)
+-->
+<sdf version="1.9">
+  <model name="rotary_pendulum">
+    <self_collide>false</self_collide>
+
+    <!-- fixed stand: base plate, column, motor -->
+    <link name="base">
+      <inertial><mass>2.0</mass><inertia><ixx>0.02</ixx><iyy>0.02</iyy><izz>0.02</izz></inertia></inertial>
+      <visual name="cad">
+        <geometry><mesh><uri>model://rotary_pendulum/meshes/base.glb</uri></mesh></geometry>
+      </visual>
+    </link>
+    <joint name="fixed_to_world" type="fixed">
+      <parent>world</parent>
+      <child>base</child>
+    </joint>
+
+    <!-- rotating arm, theta -->
+    <link name="arm">
+      <pose>0 0 0.221013 0 0 0</pose>
+      <inertial>
+        <mass>0.3</mass>
+        <inertia><ixx>0.01042</ixx><iyy>0.01042</iyy><izz>0.01042</izz></inertia>
+      </inertial>
+      <visual name="cad">
+        <geometry><mesh><uri>model://rotary_pendulum/meshes/arm.glb</uri></mesh></geometry>
+      </visual>
+    </link>
+    <joint name="arm_joint" type="revolute">
+      <parent>base</parent>
+      <child>arm</child>
+      <axis>
+        <xyz>0 0 1</xyz>
+        <limit><lower>-1e16</lower><upper>1e16</upper></limit>
+        <dynamics><damping>0</damping><friction>0</friction></dynamics>
+      </axis>
+    </joint>
+
+    <!-- pendulum, alpha = joint position + pi -->
+    <link name="pendulum">
+      <pose relative_to="arm">0.216 0 0 0 0 0</pose>
+      <inertial>
+        <pose>0 0 -0.156 0 0 0</pose>
+        <mass>0.1234</mass>
+        <inertia><ixx>0.0010679376</ixx><iyy>0.0010679376</iyy><izz>2.2212e-06</izz></inertia>
+      </inertial>
+      <visual name="cad">
+        <geometry><mesh><uri>model://rotary_pendulum/meshes/pendulum.glb</uri></mesh></geometry>
+      </visual>
+    </link>
+    <joint name="pendulum_joint" type="revolute">
+      <parent>arm</parent>
+      <child>pendulum</child>
+      <axis>
+        <xyz>1 0 0</xyz>
+        <limit><lower>-1e16</lower><upper>1e16</upper></limit>
+        <dynamics><damping>0</damping><friction>0</friction></dynamics>
+      </axis>
+    </joint>
+  </model>
+</sdf>
